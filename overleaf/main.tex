@@ -1,0 +1,402 @@
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+%  Final Project: NumPy multimodal retrieval (OpenCLIP ViT-B/32)
+%  Compile with XeLaTeX.
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}    % 字体支持
+\usepackage{xeCJK}       % 中文字体支持
+\setCJKmainfont{Noto Serif CJK SC} % 设置中文字体（Overleaf自带Noto字体）
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}    % 页面边距控制
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}   % 支持长表格
+\usepackage{graphicx}    % 插入图片
+\usepackage{fancyhdr}    % 页眉页脚控制
+\usepackage{tikz}        % 绘制框线等图形
+\usetikzlibrary{calc}    % 坐标计算
+\usepackage{verbatim}    % 显示代码块
+\usepackage{float}       % 控制图片浮动位置（[H]参数）
+\usepackage{xurl}        % 长链接可在任意位置断行，避免超出右边距
+\usepackage{xcolor}      % 颜色（标红本人实现的部分）
+\usepackage{listings}    % 带底纹与边框的代码块
+\usepackage{enumitem}    % 收紧列表项间距，给正文留出页数余量
+
+% ----------------------------
+% 本人实现部分的标注配色
+%   报告里凡是"本人写的代码"都用这套红色标注
+% ----------------------------
+\definecolor{studentred}{HTML}{C0392B}    % 标注用的红色
+\definecolor{studentbg}{HTML}{FDF1EC}     % 浅红底纹，保证黑字仍然清晰
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{studentred}\bfseries,
+  commentstyle=\color{black!55}\itshape,
+  backgroundcolor=\color{studentbg},
+  frame=single,
+  framerule=0.9pt,
+  rulecolor=\color{studentred},
+  xleftmargin=3pt,
+  xrightmargin=3pt,
+  aboveskip=5pt,
+  belowskip=5pt,
+  showstringspaces=false,
+  breaklines=true,
+  keepspaces=true,
+  columns=fullflexible,
+}
+
+% ----------------------------
+% 排版微调
+% ----------------------------
+\setlength{\emergencystretch}{2em}   % 行内公式导致无法断行时允许适度拉伸
+\makeatletter
+\renewcommand\verbatim@font{\small\ttfamily}  % 代码块缩小一号，避免超出版心
+\makeatother
+
+% ----------------------------
+% 页眉页脚设置
+% ----------------------------
+\fancyhf{} % 清空默认页眉页脚
+\fancyhead[C]{} % 中间空
+\fancyhead[R]{} % 右侧空
+
+% ============================================================
+%                      文档开始
+% ============================================================
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 验 \ 报 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{\large Final Project: Multimodal Retrieval}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{人工智能}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{樊超}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报\hspace{0.92em}告\hspace{0.92em}人}}
+\underline{\makebox[3cm][c]{古维滨}}
+\hspace{0.5cm}
+\textbf{学号}\hspace{0.18cm}
+\underline{\makebox[3cm][c]{2025040079}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026.12}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026.12}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文部分
+% ============================================================
+
+\section{Objectives}
+
+The course ends with a search page: type a sentence, get a photo; upload a
+photo, get the caption that describes it. Both halves of that page come from
+this project. A 512-number vector is computed for every image and for every
+caption, and a single dot product decides how well they match.
+
+The work was split the way the course split it. Project 1 already turned out
+an OpenCLIP image tower in NumPy. What was missing was the text side and the
+arithmetic that joins the two. This report covers the eleven steps in
+\texttt{text\_encoder.py} and \texttt{clip.py} that complete the model, and
+the FastAPI page built on top of it.
+
+Three constraints shaped the whole thing. The model runs in NumPy on the CPU,
+with no PyTorch and no GPU. The supplied \texttt{openclip.npz} is the only
+checkpoint, and it never changes. And every output has to agree with an
+independent FP32 reference produced outside this project, which is what
+\texttt{demo\_data/reference.npz} holds.
+
+\section{Overview}
+
+The model is two towers that meet in one space. The image tower takes
+$[B,3,224,224]$ and returns $[B,512]$; the text tower takes $[B,77]$ token IDs
+and also returns $[B,512]$. Because both outputs are scaled to unit length,
+their dot product is already the cosine similarity, and the highest value in
+that matrix is the best match.
+
+Figure~\ref{fig:retrieval} shows one round trip of the whole system. The query
+sentence goes through the tokenizer, the 12-layer causal text tower, and a
+projection to 512 numbers. Those numbers are compared with ten stored image
+features, and the panda photograph comes back first at cosine $0.787$, with the
+next four well below it. That gap is the point: the model does not merely sort
+the gallery, it separates the right answer.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figs/fig1_retrieval.png}
+    \caption{The text to image direction, computed by the code submitted here.
+    The query passes through the text tower; the resulting 512-number vector is
+    compared with ten stored image features. The panda ranks first at
+    $0.787$, and the remaining four are at $0.552$--$0.592$.}
+    \label{fig:retrieval}
+\end{figure}
+
+\section{Implementations}
+
+\subsection*{Text encoding: pooling the EOT token}
+
+The text tower borrows \texttt{TransformerBlock} from the image tower, with two
+changes: eight heads instead of twelve, and \texttt{causal=True} in every block.
+Causality matters because a sentence is read left to right. A query position
+may attend to the words before it and to itself, never to the words after it.
+
+One sentence occupies variable space in a fixed 77-token row. Token 49406 opens
+it, 49407 ends it, and zeros pad the rest. The vector that stands for the whole
+sentence is the one at the EOT position, because that position is the only one
+that has seen every word.
+
+\begin{lstlisting}
+for block in self.blocks:
+    x = block(x, causal=True)
+
+x = self.post_norm(x)
+
+eot_positions = [int(np.argmax(row)) for row in tokens]
+pooled = np.stack([x[i, position] for i, position in enumerate(eot_positions)], axis=0)
+
+output = pooled @ self.projection
+\end{lstlisting}
+
+The pooling line is worth a note. EOT is the largest ID in the vocabulary, so
+\texttt{np.argmax} on a token row lands on it directly; no search is needed.
+Taking column 77 instead would return padding for any sentence shorter than
+the window, which is most of them.
+
+\subsection*{Similarity and the contrastive objective}
+
+Similarity is one matrix product. Both sides are unit vectors, so nothing else
+is required:
+
+\begin{lstlisting}
+transposed = texts.T
+return images @ transposed
+\end{lstlisting}
+
+The training objective does the same product, then asks how much probability
+the model puts on the correct pair. For image $i$ and caption $i$, the correct
+candidate is entry $[i,i]$ on the diagonal.
+
+\begin{lstlisting}
+scores = images @ texts.T
+scale = np.exp(self.weights['logit_scale'])
+logits = scores * scale
+
+losses = []
+for direction in (logits, logits.T):
+    row_max = direction.max(axis=1, keepdims=True)
+    shifted = direction - row_max
+    total = np.exp(shifted).sum(axis=1)
+    row_loss = np.log(total) - np.diagonal(shifted)
+    losses.append(row_loss.mean())
+
+return float((losses[0] + losses[1]) / 2)
+\end{lstlisting}
+
+Two details carry the meaning. \texttt{logit\_scale} is $4.605$, so
+$\exp(\cdot)=100$: without that factor the cosine differences are too small
+and the softmax stays nearly flat. And the loop runs over both
+\texttt{logits} and \texttt{logits.T}, because retrieval works in both
+directions and a model that only matched images to captions would ignore half
+of its own mistakes.
+
+\subsection*{The page}
+
+The web layer adds no arithmetic. It encodes the ten gallery images once at
+start-up, keeps the features in memory, and answers a query with one text
+encoding and one product. Figure~\ref{fig:scores} plots the same scores as a
+bar chart, the form of display the course asked for.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.58\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig2_scores.png}
+        \caption{Scores for the panda query.}
+        \label{fig:scores}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.38\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig3_loss.png}
+        \caption{Loss on matched and shuffled batches.}
+        \label{fig:loss}
+    \end{minipage}
+\end{figure}
+
+\section{Results}
+
+Table~\ref{tab:checks} collects the checks that were actually run. The
+embeddings match the teacher reference to $3.7\times10^{-7}$, three orders of
+magnitude inside the $5\times10^{-5}$ tolerance, and all ten curated retrieval
+cases pass. The page reproduces the same numbers: a text query returns the
+panda first, and uploading an image from the gallery returns its own caption at
+$0.775$.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Checks executed on the submitted code.}
+\label{tab:checks}
+\begin{tabular}{lll}
+\hline
+Check & Value & Result \\
+\hline
+image features vs. FP32 reference & max abs $3.707\times10^{-7}$ & PASS \\
+text features vs. FP32 reference  & within tolerance & PASS \\
+vector length                     & $1.0$ for every row & PASS \\
+curated retrieval cases           & 10 / 10 & PASS \\
+symmetric loss, matched batch     & $1.29\times10^{-5}$ & PASS \\
+symmetric loss, shuffled batch    & $21.9 \pm 2.5$ & separates \\
+web: text query first hit         & cosine $0.560$ (panda, 10 rows) & PASS \\
+web: image query first hit        & cosine $0.775$ (its own caption) & PASS \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{lstlisting}
+PASS: image/text embeddings agree with teacher FP32 reference
+PASS: symmetric CLIP loss = 1.2921941561216954e-05
+T2I-01 .. T2I-05  PASS
+I2T-01 .. I2T-05  PASS
+Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
+\end{lstlisting}
+
+\section{Discussion}
+
+The loss result in Figure~\ref{fig:loss} is the one that convinced me the
+objective was implemented correctly. A broken loss can still be small, and a
+small number looks like success. So I ran the same ten pairs twice: once
+aligned, once with the captions shuffled. The aligned batch gives
+$1.29\times10^{-5}$, close to zero; the shuffled batch gives $21.9$ with a
+spread of about $2.5$. Two orders of magnitude apart, and the standard
+deviation is smaller than the gap, so the difference is not noise.
+
+\textbf{The transpose that does not exist.} The first version of attention used
+\texttt{k.T}, copied from the two-dimensional classroom example. The key tensor
+here is $[B,H,L,64]$, and \texttt{.T} reverses all four axes into
+$[64,L,H,B]$. The error message pointed at the head axis, which is not where
+the mistake was. Naming the axes, \texttt{transpose(0,1,3,2)}, fixed it. I now
+read \texttt{.T} as "swap the last two axes" only in two dimensions.
+
+\textbf{Pooling, not the last row.} My first attempt took the final column of
+each token row. It ran without error and produced unit vectors, but the ten
+cases did not all pass. The cause was padding: most sentences end well before
+position 77, so the last column is zeros. Reading \texttt{classes\_} taught me
+the same habit in Project 2 — check what an index means before trusting it.
+
+\textbf{Limitations.} Ten images cannot measure retrieval quality; the numbers
+above show the plumbing works, not how well the model searches 20,000 photos.
+Start-up takes about forty seconds because every gallery image is encoded once.
+The encoder also holds a whole batch in memory at one time, which would need
+chunking for the full gallery. And the page has no upload limits, so a very
+large file would be read into memory before any size check.
+
+\textbf{Next steps.} Precomputing the gallery features to disk would remove the
+forty-second wait. A quantised index would make the full 20,000-photo gallery
+searchable on a laptop. Beyond that, the causal switch already in
+\texttt{TransformerBlock} is what a captioning model would need, which is the
+natural continuation of this pipeline.
+
+\textbf{Contributions and assistance.} The eleven steps in
+\texttt{text\_encoder.py} and \texttt{clip.py} were written for this
+submission. The image tower was completed in Project 1 and is reused here; the
+FastAPI page, this report's figures and the report itself are mine. The
+supplied \texttt{helpers.py}, the preprocessing modules, \texttt{test.py} and
+\texttt{openclip.npz} are untouched, and the original student package is kept
+beside the finished code so the difference can be checked. I used an AI
+assistant while working: it explained the causal mask, showed why the loss
+needs both directions, and helped with the \LaTeX. I ran every check myself,
+including the shuffled-batch comparison that is not part of \texttt{test.py},
+and can account for each line above.
+
+\noindent{\small Code: \url{https://github.com/GWB314/project4-multimodal-student}.}\par
+
+\newpage
+
+% ============================================================
+% 批阅与成绩评定页
+% ============================================================
+
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+\noindent \textbf{备注：}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}

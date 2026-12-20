@@ -1,0 +1,29 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local databases and uploads
+db.sqlite3
+web/uploads/
+
+# Course data: supplied by the course, must not be resubmitted
+**/openclip.npz
+**/data.csv
+_work/data.csv
+project4-multimodal-student/data.csv
+
+# Large lecture media
+*.pptx
+*.mp4
+
+# Local build artefacts
+overleaf/main.aux
+overleaf/main.log
+overleaf/main.out
+
+# Editor noise
+.vscode/
+.DS_Store

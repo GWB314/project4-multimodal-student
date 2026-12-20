@@ -1,0 +1,35 @@
+{% extends 'blogs/base.html' %}
+
+{% block title %}Gu Weibin's Blog{% endblock %}
+
+{% block content %}
+<section class="author">
+    <div class="avatar">GW</div>
+    <div>
+        <h1>Gu Weibin</h1>
+        <p>I write about machine learning, NumPy implementation details, and the Python class projects.</p>
+    </div>
+</section>
+
+{% if user.is_authenticated %}
+    <p style="margin-bottom:24px"><a class="button" href="{% url 'new_post' %}">Write a new post</a></p>
+{% endif %}
+
+{% if posts %}
+    {% for post in posts %}
+        <article class="post">
+            <h2><a href="{% url 'post_detail' post_id=post.id %}">{{ post.title }}</a></h2>
+            <p class="meta">{{ post.date_added|date:"F j, Y" }} &middot; {{ post.owner.username }}</p>
+            <p class="excerpt">{{ post.text|truncatewords:28 }}</p>
+            <div class="actions">
+                <a href="{% url 'post_detail' post_id=post.id %}">Read the full text</a>
+                {% if user.is_authenticated and post.owner == user %}
+                    <a href="{% url 'edit_post' post_id=post.id %}">Edit</a>
+                {% endif %}
+            </div>
+        </article>
+    {% endfor %}
+{% else %}
+    <p class="muted">No posts yet. Sign in and write the first one.</p>
+{% endif %}
+{% endblock %}

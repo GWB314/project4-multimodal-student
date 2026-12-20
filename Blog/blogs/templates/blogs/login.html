@@ -1,0 +1,25 @@
+{% extends 'blogs/base.html' %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:380px">
+    <h1 style="font-size:22px;margin:0 0 20px">Sign in</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <p class="muted" style="color:#b3261e">{{ form.non_field_errors|striptags }}</p>
+        {% endif %}
+        <p>
+            <label for="id_username">Username</label>
+            <input type="text" name="username" id="id_username" autofocus required>
+        </p>
+        <p>
+            <label for="id_password">Password</label>
+            <input type="password" name="password" id="id_password" required>
+        </p>
+        <button type="submit">Sign in</button>
+    </form>
+    <p class="muted" style="margin-top:18px">Guests can read every post without signing in.</p>
+</div>
+{% endblock %}
