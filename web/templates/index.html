@@ -77,20 +77,14 @@
   .card .line b { color: var(--blue); }
   .card p { margin: 0 0 6px; font-size: 13px; }
   .card small { color: var(--muted); font-size: 11px; word-break: break-all; }
-  .query-line { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+  .query-line { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+  .query-line img.preview { height: 46px; border-radius: 6px; border: 1px solid var(--line); }
   .err { background: #fdecea; color: #b3261e; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
 
-  .charts { margin-top: 34px; }
-  .charts h2 { font-size: 18px; margin: 0 0 4px; }
-  .charts .sub { margin-bottom: 16px; }
-  .chart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
-  .chart { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .chart img { width: 100%; display: block; }
-  .chart figcaption { font-size: 12px; color: var(--muted); padding: 10px 12px; }
-  .score-list { list-style: none; padding: 0; margin: 8px 0 0; }
-  .score-list li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-  .score-list .bar { height: 8px; border-radius: 4px; background: var(--blue); opacity: .75; }
-  .score-list .name { width: 44px; flex: none; }
+  .score-chart { margin-top: 22px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .score-chart h2 { font-size: 15px; margin: 0 0 4px; }
+  .score-chart .sub { font-size: 12px; margin: 0 0 10px; }
+  .score-chart img { width: 100%; display: block; }
 </style>
 </head>
 <body>
@@ -107,7 +101,7 @@
     <aside class="panel">
       <h2>试一试</h2>
       <div class="tabs">
-        <a class="{{ 'on' if mode == 'text' else '' }}" href="/">英文字文</a>
+        <a class="{{ 'on' if mode == 'text' else '' }}" href="/">英文文字</a>
         <a class="{{ 'on' if mode == 'image' else '' }}" href="/?tab=image">上传图片</a>
       </div>
 
@@ -117,13 +111,14 @@
       <form method="post" action="/search/text">
         <div class="row">
           <label class="field" for="query">英文描述或问题</label>
-          <textarea id="query" name="query" placeholder="a dog playing on the beach">{{ query }}</textarea>
+          <textarea id="query" name="query" placeholder="a panda relaxing at the chengdu research base">{{ query }}</textarea>
         </div>
-        <p class="hint">也试试：海边狗 · 街道上的红色巴士 · 水上交通工具</p>
+        <p class="hint">也试试图库里有的：熊猫 · 冰淇淋 · 候鸟 · 老爷车</p>
         <div class="chips">
-          <a href="#" onclick="document.getElementById('query').value='a dog playing on the beach';return false">海边狗</a>
-          <a href="#" onclick="document.getElementById('query').value='a red bus on the street';return false">街道上的红色巴士</a>
-          <a href="#" onclick="document.getElementById('query').value='a boat on the water';return false">水上交通工具</a>
+          <a href="#" onclick="document.getElementById('query').value='a panda relaxing at the chengdu research base';return false">大熊猫</a>
+          <a href="#" onclick="document.getElementById('query').value='a bowl of ice cream';return false">冰淇淋</a>
+          <a href="#" onclick="document.getElementById('query').value='migratory birds flying over a field';return false">候鸟</a>
+          <a href="#" onclick="document.getElementById('query').value='a 1948 Tucker 48';return false">老爷车</a>
         </div>
         <div class="row">
           <label class="field" for="k">每类显示结果数</label>
@@ -141,7 +136,7 @@
           <label class="field" for="upload">选择图片，或拖到框里</label>
           <input id="upload" type="file" name="upload" accept="image/*" required>
         </div>
-        <p class="hint">可以上传自己的新图片，无需先放入图库。</p>
+        <p class="hint">可以上传自己的新图片，无需先放入图库（JPEG / PNG，最大 8 MB）。</p>
         <div class="row">
           <label class="field" for="k2">每类显示结果数</label>
           <select id="k2" name="k">
@@ -169,8 +164,12 @@
       </div>
       {% else %}
         <div class="query-line">
-          {% if mode == 'text' %}文字查询：{{ query }}{% else %}图片查询：{{ query }}{% endif %}
-          · 候选项 {{ gallery_size }} 条
+          {% if preview %}<img class="preview" src="{{ preview }}" alt="uploaded query">{% endif %}
+          <span>
+            {% if mode == 'text' %}文字查询：{{ query }}{% else %}图片查询：{{ query }}{% endif %}
+            · 候选项 {{ gallery_size }} 条
+            {% if elapsed is not none %}· 用时 {{ "%.2f"|format(elapsed) }} 秒{% endif %}
+          </span>
         </div>
         <div class="results-head">
           <h2>{% if mode == 'text' %}图片结果{% else %}候选说明{% endif %}</h2>
@@ -188,22 +187,16 @@
           </article>
           {% endfor %}
         </div>
+        {% if chart %}
+        <section class="score-chart">
+          <h2>得分图</h2>
+          <p class="sub">每根柱是一条候选的余弦相似度（用 Matplotlib 画，按分数从高到低排列）。</p>
+          <img src="{{ chart }}" alt="cosine similarity bar chart">
+        </section>
+        {% endif %}
       {% endif %}
     </section>
   </div>
-
-  <section class="charts">
-    <h2>分类器可视化 · Project 2</h2>
-    <p class="sub">下面这些图来自 Project 2 的绘图函数，说明模型是怎么把一朵花判成某个品种的。</p>
-    <div class="chart-grid">
-      {% for file, caption in charts %}
-      <figure class="chart">
-        <img src="/outputs/{{ file }}" alt="{{ caption }}">
-        <figcaption>{{ caption }}</figcaption>
-      </figure>
-      {% endfor %}
-    </div>
-  </section>
 </div>
 </body>
 </html>

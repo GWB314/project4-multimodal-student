@@ -30,6 +30,23 @@ cd C:\Users\huawei\Desktop\FInal_project\GitHub提交
 如果是在别的机器上克隆这个仓库，把上面的 `..\.venv\Scripts\python.exe` 换成你自己的
 `python` 即可。
 
+## 准备课程数据（克隆后必做）
+
+作业要求不重交大文件，所以仓库里没有 `openclip.npz`（约 600 MB 的完整图文权重）。
+从课程发放的 `project4-学生版.zip` 解压出 `project4-multimodal-student\`，把权重复制到两处
+（检查脚本和网页各用一份）：
+
+```powershell
+# 把 $course 换成你实际解压出来的目录
+$course = "C:\Users\huawei\Downloads\project4-学生版\project4-multimodal-student"
+Copy-Item "$course\openclip.npz" _work\openclip.npz
+Copy-Item "$course\openclip.npz" web\openclip.npz
+```
+
+`demo_data\`（十张图、`cases.json`、`reference.npz`）已经在仓库里，不需要复制；根目录的
+`data.csv` 是原始 20,000 条记录，运行检查并不需要它。原学生包里的 `openclip.npz`
+也可以直接拿来用。
+
 ## 怎么运行
 
 ### 1. 数值检查（作业要求的核心）
@@ -66,10 +83,15 @@ cd C:\Users\huawei\Desktop\FInal_project\GitHub提交\web
 
 打开 <http://127.0.0.1:8765/>。首次启动需要约 40 秒：要把十张图编码一遍并缓存下来。
 
-- **英文字文**：输入 `a dog playing on the beach`，返回五张图，按余弦相似度排序。
+- **英文文字**：默认查询 `a panda relaxing at the chengdu research base`，返回五张图按余弦相似度排序；
+  `a bowl of ice cream`、`migratory birds flying over a field`、`a 1948 Tucker 48` 也各自命中对应图片。
 - **上传图片**：传任意本地图片，返回最接近的五条已有英文 caption。
 
-网页底部展示 Project 2 的分类器可视化图，说明模型是怎么把一个输入判成某个类别的。
+每次检索后，页面会用 Matplotlib 画出得分条形图：一根柱对应图库中的一条候选，按余弦相似度从高到低排列。
+图库索引在首次启动时建立，并保存为 `web\gallery.json`（图片路径 + caption）和
+`web\gallery_features.npz`（每行的图像、文本两组 512 维特征）；之后的启动直接读取这两个文件。
+
+页面布局和部分中文提示语沿用课程演示页（课件视频）；后端编码、图库索引、检索和得分图为本人实现。
 
 报告插图由 `web\report_figs.py` 生成，直接写入 `overleaf\figs\`：
 
@@ -109,11 +131,11 @@ cd C:\Users\huawei\Desktop\FInal_project\GitHub提交\web
 | 文本向量 vs 参考 | 通过 |
 | 向量范数 | 全部为 1.0 |
 | 对称 CLIP 损失（10 对） | `1.29e-05` |
-| 同一批配对打乱后的损失 | `16.8`（相差六个数量级，说明损失确实在区分对错） |
+| 同一批配对打乱后的损失（8 次均值 ± 标准差） | `21.9 ± 2.5`（与配对损失相差六个数量级，说明损失确实在区分对错） |
 | 十案例检索 | 10/10 |
 
 ## 已知限制
 
 - 只有十条演示数据，不能代表整个数据集上的检索准确率。
-- 首次启动要编码十张图，约 40 秒；之后每次查询只做文本编码和一次点积。
+- 首次启动要编码十张图，约 40 秒；之后启动读取保存好的 `gallery_features.npz`，每次查询只做一次编码和一次点积。
 - 编码器一次性把整个 batch 放进内存，更大的批量需要分块。

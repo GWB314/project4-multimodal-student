@@ -167,6 +167,10 @@ the gallery, it separates the right answer.
 
 \section{Implementations}
 
+\noindent\textcolor{studentred}{\textbf{Work marked in red is mine.}} The red
+code frames below hold the eleven steps I wrote (TODO-07, TODO-08, TODO-09);
+the last red box is \texttt{test.py}'s output.
+
 \subsection*{Text encoding: pooling the EOT token}
 
 The text tower borrows \texttt{TransformerBlock} from the image tower, with two
@@ -235,10 +239,14 @@ of its own mistakes.
 
 \subsection*{The page}
 
-The web layer adds no arithmetic. It encodes the ten gallery images once at
-start-up, keeps the features in memory, and answers a query with one text
-encoding and one product. Figure~\ref{fig:scores} plots the same scores as a
-bar chart, the form of display the course asked for.
+The web layer adds no arithmetic of its own. On its first start it encodes the
+ten gallery images, then stores one record per photo-caption pair -- the paths
+and caption in \texttt{gallery.json}, the two feature arrays in
+\texttt{gallery\_features.npz} -- and reuses that index on later runs. A query
+therefore costs one text-encoding call and one matrix product. The page layout
+and its Chinese interface wording follow the course demo page; the encoder
+calls, the stored index, the ranking and the Matplotlib bar chart (one bar per
+gallery row, Figure~\ref{fig:scores}) are implemented here.
 
 \begin{figure}[H]
     \centering
@@ -280,7 +288,7 @@ vector length                     & $1.0$ for every row & PASS \\
 curated retrieval cases           & 10 / 10 & PASS \\
 symmetric loss, matched batch     & $1.29\times10^{-5}$ & PASS \\
 symmetric loss, shuffled batch    & $21.9 \pm 2.5$ & separates \\
-web: text query first hit         & cosine $0.560$ (panda, 10 rows) & PASS \\
+web: text query first hit         & cosine $0.787$ (panda, 10 rows) & PASS \\
 web: image query first hit        & cosine $0.775$ (its own caption) & PASS \\
 \hline
 \end{tabular}
@@ -301,7 +309,7 @@ objective was implemented correctly. A broken loss can still be small, and a
 small number looks like success. So I ran the same ten pairs twice: once
 aligned, once with the captions shuffled. The aligned batch gives
 $1.29\times10^{-5}$, close to zero; the shuffled batch gives $21.9$ with a
-spread of about $2.5$. Two orders of magnitude apart, and the standard
+spread of about $2.5$. Six orders of magnitude apart, and the standard
 deviation is smaller than the gap, so the difference is not noise.
 
 \textbf{The transpose that does not exist.} The first version of attention used
@@ -319,28 +327,33 @@ the same habit in Project 2 — check what an index means before trusting it.
 
 \textbf{Limitations.} Ten images cannot measure retrieval quality; the numbers
 above show the plumbing works, not how well the model searches 20,000 photos.
-Start-up takes about forty seconds because every gallery image is encoded once.
-The encoder also holds a whole batch in memory at one time, which would need
-chunking for the full gallery. And the page has no upload limits, so a very
-large file would be read into memory before any size check.
+The first start takes about forty seconds while every gallery image is encoded;
+later runs load the saved features instead, and queries are fast. The encoder
+also holds a whole batch in memory at one time, which would need chunking for
+the full gallery. Uploads are capped at 8 MB so a huge image is refused before
+it is decoded.
 
-\textbf{Next steps.} Precomputing the gallery features to disk would remove the
-forty-second wait. A quantised index would make the full 20,000-photo gallery
+\textbf{Next steps.} The gallery features are already saved to disk, so the next
+gain would be a quantised index, which would make the full 20,000-photo gallery
 searchable on a laptop. Beyond that, the causal switch already in
 \texttt{TransformerBlock} is what a captioning model would need, which is the
 natural continuation of this pipeline.
 
-\textbf{Contributions and assistance.} The eleven steps in
-\texttt{text\_encoder.py} and \texttt{clip.py} were written for this
-submission. The image tower was completed in Project 1 and is reused here; the
-FastAPI page, this report's figures and the report itself are mine. The
-supplied \texttt{helpers.py}, the preprocessing modules, \texttt{test.py} and
-\texttt{openclip.npz} are untouched, and the original student package is kept
-beside the finished code so the difference can be checked. I used an AI
-assistant while working: it explained the causal mask, showed why the loss
-needs both directions, and helped with the \LaTeX. I ran every check myself,
-including the shuffled-batch comparison that is not part of \texttt{test.py},
-and can account for each line above.
+\textbf{Contributions and assistance.}
+\textcolor{studentred}{The eleven steps in \texttt{text\_encoder.py} and
+\texttt{clip.py}, the web server and gallery index in \texttt{app.py}, the
+report figures and this report were written for this submission.} The image
+tower was completed in Project 1 and is reused here. The page layout and its
+Chinese interface wording follow the course demo page shown in the lecture
+video; the encoding calls, stored index, retrieval and score chart behind the
+page are my own. The supplied \texttt{helpers.py}, the preprocessing modules,
+\texttt{test.py} and \texttt{openclip.npz} are untouched, and the original
+student package is kept beside the finished code so the difference can be
+checked. I used an AI assistant while working: it helped draft the FastAPI page
+around the demo layout, explained the causal mask, showed why the loss needs
+both directions, and helped with the \LaTeX. I ran every check myself, including
+the shuffled-batch comparison that is not part of \texttt{test.py}, and can
+account for each line above.
 
 \noindent{\small Code: \url{https://github.com/GWB314/project4-multimodal-student}.}\par
 

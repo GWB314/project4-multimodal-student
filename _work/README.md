@@ -1,4 +1,8 @@
-# P4：NumPy 图文编码与检索（学生版）
+# P4：NumPy 图文编码与检索（已完成）
+
+> **本目录是完成的提交版本**：`image_encoder.py`、`text_encoder.py`、`clip.py`
+> 里的 45 处 TODO 已全部补全，`python -B test.py --check` 通过 10/10。
+> 下面保留的是课程原始说明；其中“学生版尚未完成时…”描述的是未完成的学生包。
 
 完成真实 OpenCLIP ViT-B-32 的图像编码、文本编码、相似度和目标函数练习。学生模型代码直接来自课程原学生版：保留 **TODO-01 至 TODO-09，共 45 处步骤空位**。只填写 `image_encoder.py`、`text_encoder.py`、`clip.py` 中标记的步骤；预处理、已有步骤、参数和参考数据保持原样。
 
