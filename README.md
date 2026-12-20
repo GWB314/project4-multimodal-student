@@ -11,6 +11,8 @@
 | `_work/` | 完工后的 P4 代码：`image_encoder.py`、`text_encoder.py`、`clip.py` 已补全 |
 | `web/` | 图文检索网页（FastAPI + NumPy），把上面的编码器接成可视化界面 |
 | `_work/test.py` | 课程自带的检查脚本，十案例全部通过 |
+| `overleaf/` | 报告源码 `main.tex` 和它引用的三张图 `figs/` |
+| `截图证据/` | 网页运行时的三张截图（首页、文搜图、图搜文） |
 
 ## 环境
 
@@ -68,6 +70,13 @@ cd C:\Users\huawei\Desktop\FInal_project\GitHub提交\web
 - **上传图片**：传任意本地图片，返回最接近的五条已有英文 caption。
 
 网页底部展示 Project 2 的分类器可视化图，说明模型是怎么把一个输入判成某个类别的。
+
+报告插图由 `web\report_figs.py` 生成，直接写入 `overleaf\figs\`：
+
+```powershell
+cd C:\Users\huawei\Desktop\FInal_project\GitHub提交\web
+..\..\.venv\Scripts\python.exe report_figs.py
+```
 
 ## 实现了什么（45 处 TODO）
 

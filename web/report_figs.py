@@ -14,7 +14,7 @@ from PIL import Image
 from clip import CLIP
 
 ROOT = Path(__file__).resolve().parent
-FIG = ROOT / 'report' / 'figs'
+FIG = ROOT.parent / 'overleaf' / 'figs'
 FIG.mkdir(parents=True, exist_ok=True)
 
 model = CLIP()
