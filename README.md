@@ -16,18 +16,25 @@
 
 Windows 11，Python 3.12，只用 NumPy 和 Pillow 跑模型；网页部分另外需要 FastAPI 和 Uvicorn。
 
+本机把虚拟环境放在仓库上一级：`FInal_project\.venv`。下面的命令都从这个仓库根目录
+（`GitHub提交\`）起步。
+
 ```powershell
-cd C:\Users\huawei\Desktop\FInal_project
-.\.venv\Scripts\python.exe -m pip install -r project4-multimodal-student\requirements.txt
+cd C:\Users\huawei\Desktop\FInal_project\GitHub提交
+..\.venv\Scripts\python.exe -m pip install -r project4-multimodal-student\requirements.txt
+..\.venv\Scripts\python.exe -m pip install -r web\requirements.txt
 ```
+
+如果是在别的机器上克隆这个仓库，把上面的 `..\.venv\Scripts\python.exe` 换成你自己的
+`python` 即可。
 
 ## 怎么运行
 
 ### 1. 数值检查（作业要求的核心）
 
 ```powershell
-cd C:\Users\huawei\Desktop\FInal_project\_work
-..\.venv\Scripts\python.exe -B test.py --check
+cd C:\Users\huawei\Desktop\FInal_project\GitHub提交\_work
+..\..\.venv\Scripts\python.exe -B test.py --check
 ```
 
 期望输出：
@@ -43,16 +50,16 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 单条查询：
 
 ```powershell
-..\.venv\Scripts\python.exe -B test.py --text "a person riding a bicycle"
-..\.venv\Scripts\python.exe -B test.py --image "demo_data\images\n24_017ea726-ccc3-5ace-840d-11dac408bbea.jpg"
-..\.venv\Scripts\python.exe -B test.py --text "a basketball player" --output results
+..\..\.venv\Scripts\python.exe -B test.py --text "a person riding a bicycle"
+..\..\.venv\Scripts\python.exe -B test.py --image "demo_data\images\n24_017ea726-ccc3-5ace-840d-11dac408bbea.jpg"
+..\..\.venv\Scripts\python.exe -B test.py --text "a basketball player" --output results
 ```
 
 ### 2. 网页（文搜图 / 图搜文）
 
 ```powershell
-cd C:\Users\huawei\Desktop\FInal_project\web
-..\.venv\Scripts\python.exe -m uvicorn app:app --port 8765
+cd C:\Users\huawei\Desktop\FInal_project\GitHub提交\web
+..\..\.venv\Scripts\python.exe -m uvicorn app:app --port 8765
 ```
 
 打开 <http://127.0.0.1:8765/>。首次启动需要约 40 秒：要把十张图编码一遍并缓存下来。
