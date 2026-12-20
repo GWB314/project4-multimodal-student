@@ -1,4 +1,4 @@
-"""Build the three report figures from the live project, at print size."""
+"""用实际项目数据生成报告用的三张插图，尺寸按报告版面设置。"""
 
 import base64
 import io
@@ -31,7 +31,7 @@ def picture(relative, width=760):
     return image
 
 
-# Figure 1: the two retrieval directions side by side.
+# 图 1：文字查询的检索结果（前五名）。
 fig = plt.figure(figsize=(7.0, 2.35), dpi=200)
 grid = fig.add_gridspec(1, 5, width_ratios=[1.05, 1, 1, 1, 1], wspace=0.10, top=0.88, bottom=0.08)
 
@@ -57,26 +57,39 @@ fig.suptitle('Query "a panda relaxing at the chengdu research base" ranked again
 fig.savefig(FIG / 'fig1_retrieval.png', bbox_inches='tight')
 plt.close(fig)
 
-# Figure 2: score bars for the same query.
-fig, ax = plt.subplots(figsize=(6.6, 2.5), dpi=200)
-labels = [f"{gallery[i]['headline'][:38]}{'...' if len(gallery[i]['headline']) > 38 else ''}" for i in order]
+# 图 2：同一查询在图库全部 10 条候选上的得分条形图。
+# 这张图在报告里只占约 0.58 倍行宽，所以标签用短主题名，字号按最终打印宽度设置。
+subjects = {
+    0: 'Naomi Watts',
+    1: 'ice creams',
+    2: 'Mary Todd Lincoln',
+    3: 'maternity shop',
+    4: 'migratory birds',
+    5: 'The Athletic',
+    6: '1948 Tucker 48',
+    7: 'panda',
+    8: 'Michelangelo',
+    9: 'painting conservator',
+}
+labels = [subjects[int(i)] for i in order]
 values = [float(scores[i]) for i in order]
+fig, ax = plt.subplots(figsize=(3.75, 3.0), dpi=300)
 bars = ax.barh(range(len(values))[::-1], values, color='#4C72B0', height=0.62)
 ax.set_yticks(range(len(values))[::-1])
-ax.set_yticklabels(labels, fontsize=6)
+ax.set_yticklabels(labels, fontsize=7.6)
 ax.set_xlim(0, max(values) * 1.18)
-ax.set_xlabel('cosine similarity', fontsize=7)
-ax.tick_params(axis='x', labelsize=6)
+ax.set_xlabel('cosine similarity', fontsize=7.6)
+ax.tick_params(axis='x', labelsize=7.0)
 for bar, value in zip(bars, values):
     ax.text(value + 0.004, bar.get_y() + bar.get_height() / 2, f'{value:.3f}',
-            va='center', fontsize=5.8, color='#333333')
-ax.set_title('Scores for the query "a panda relaxing at the chengdu research base"', fontsize=8)
+            va='center', fontsize=6.6, color='#333333')
+ax.set_title('Scores for the panda query', fontsize=8.2)
 ax.spines[['top', 'right']].set_visible(False)
 fig.tight_layout()
 fig.savefig(FIG / 'fig2_scores.png', bbox_inches='tight')
 plt.close(fig)
 
-# Figure 3: training-free contrast — the CLIP loss on aligned and shuffled batches.
+# 图 3：配对与打乱批次的 CLIP 损失对比。
 rng = np.random.default_rng(0)
 aligned = model.contrastive_loss(images, texts)
 shuffled_values = []

@@ -1,14 +1,14 @@
-"""Multimodal retrieval web app built on the Project 4 encoders.
+"""基于 Project 4 编码器的图文检索网页应用。
 
-Run from this directory:
+在本目录运行：
     ..\..\.venv\Scripts\python.exe -m uvicorn app:app --port 8765
 
-The page offers the two tabs shown in the course demo:
-    * text search  - type words, get photos ranked by cosine similarity
-    * image search - upload a photo, get the closest captions in the gallery
+页面提供课程演示里的两个标签页：
+    * 英文文字：输入文字，按余弦相似度排序返回图片
+    * 上传图片：上传一张图片，返回图库中最接近的文字描述
 
-The layout and page wording follow the course demo page; the encoder calls,
-gallery index, scoring and on-page Matplotlib chart are implemented here.
+页面布局与中文提示语沿用课程演示页；编码器的调用、图库索引、打分和页面上的
+Matplotlib 得分图在这里实现。
 """
 
 import base64
@@ -38,16 +38,15 @@ DEFAULT_QUERY = 'a panda relaxing at the chengdu research base'
 app = FastAPI(title='NumPy CLIP - image and text retrieval')
 templates = Jinja2Templates(directory=str(ROOT / 'templates'))
 
-# The model is loaded once, then reused for every request.
+# 模型只加载一次，之后每个请求都复用它。
 model = CLIP()
 
 
 def load_gallery():
-    """Load the stored gallery index, or build and save it from demo_data.
+    """读取已保存的图库索引；若不存在，就从 demo_data 建立并保存。
 
-    One row of the gallery stores one photo-caption pair together with its
-    two 512-number vectors: gallery.json keeps img/text, gallery_features.npz
-    keeps the image and text features.
+    图库一行 = 一条图片 + caption + 两组 512 维向量：gallery.json 存图片路径和
+    文本，gallery_features.npz 存图像特征和文本特征。
     """
     with (DEMO / 'cases.json').open(encoding='utf-8') as handle:
         source = json.load(handle)['gallery']
@@ -72,7 +71,7 @@ GALLERY, IMAGE_FEATURES, TEXT_FEATURES = load_gallery()
 
 
 def thumbnail(path, width=520):
-    """Return a small data URL so the page does not need a static file route."""
+    """返回一个小的 data URL，这样页面不必再挂静态文件路由。"""
     with Image.open(path) as picture:
         picture = picture.convert('RGB')
         ratio = width / picture.width
@@ -86,7 +85,7 @@ THUMBS = {row['image']: thumbnail(DEMO / row['image']) for row in GALLERY}
 
 
 def top_k(scores, k):
-    """Rank candidates by descending score and return row indices."""
+    """按分数从高到低排序，返回候选的行号。"""
     return [int(index) for index in np.argsort(-np.asarray(scores))[:k]]
 
 
@@ -105,7 +104,7 @@ def rows_from(indices, scores):
 
 
 def score_chart(scores):
-    """Draw one horizontal bar per gallery row, the same display as Project 2."""
+    """每个图库候选画一根水平柱，与 Project 2 的展示方式一致。"""
     scores = np.asarray(scores)
     order = np.argsort(-scores)
     labels = [GALLERY[index]['caption'][:44] + ('...' if len(GALLERY[index]['caption']) > 44 else '')
@@ -153,7 +152,7 @@ def search_text(request: Request, query: str = Form(''), k: str = Form('5')):
     k = int(k or 5)
     if not query:
         return render(request, 'index.html', mode='text', results=None, query='',
-                      elapsed=None, error='Type something first.')
+                      elapsed=None, error='请先输入要搜索的文字。')
     started = time.perf_counter()
     query_feature = model.encode_text(query)
     scores = model.similarity(IMAGE_FEATURES, query_feature)[:, 0]
@@ -170,7 +169,7 @@ def search_image(request: Request, upload: UploadFile = File(...), k: str = Form
     raw = upload.file.read()
     if len(raw) > MAX_UPLOAD:
         return render(request, 'index.html', mode='image', results=None, query='',
-                      elapsed=None, error='That image is larger than 8 MB. Choose a smaller one.')
+                      elapsed=None, error='图片超过 8 MB，请换一张小一点的。')
     temporary = ROOT / 'uploads'
     temporary.mkdir(exist_ok=True)
     saved = temporary / (Path(upload.filename or 'upload.jpg').name)
@@ -181,7 +180,7 @@ def search_image(request: Request, upload: UploadFile = File(...), k: str = Form
         query_feature = model.encode_image(saved)
     except Exception:
         return render(request, 'index.html', mode='image', results=None, query='',
-                      elapsed=None, error='Could not read that image. Use a JPEG or PNG file.')
+                      elapsed=None, error='读不出这张图片，请用 JPEG 或 PNG 文件。')
     scores = model.similarity(query_feature, TEXT_FEATURES)[0]
     elapsed = time.perf_counter() - started
     indices = top_k(scores, k)

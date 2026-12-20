@@ -10,7 +10,7 @@ from text_encoder import TextEncoder
 
 class CLIP:
     def __init__(self, path=None):
-        """Provided: Load only the fine-tuned OpenCLIP parameters and original BPE."""
+        """课程提供：只加载微调好的 OpenCLIP 参数和原始 BPE。"""
         if path is None:
             path = Path(__file__).resolve().parent / 'openclip.npz'
         self.weights = {}
@@ -32,8 +32,8 @@ class CLIP:
         return self.text_encoder(self.preprocess_text(text))
 
     def similarity(self, images, texts):
-        """TODO-08: Compare normalized image/text vectors; return [N,M]."""
-        # Step 1: Transpose text vectors; [M,512] -> [512,M]. (provided)
+        """TODO-08：比较归一化后的图像 / 文本向量；返回 [N,M]。"""
+        # 第 1 步：转置文本向量；[M,512] -> [512,M]。（课程提供）
         transposed = texts.T
 
         # 两边都已经单位化，所以点积就是余弦相似度，不用再除长度。
@@ -41,21 +41,21 @@ class CLIP:
         return images @ transposed
 
     def contrastive_loss(self, images, texts):
-        """TODO-09: Average image-to-text/text-to-image cross-entropy for B pairs."""
+        """TODO-09：对 B 对样本求图到文 / 文到图两个方向交叉熵的平均值。"""
         # 先拿余弦相似度，配对样本落在对角线上。[B,512] 与 [B,512] -> [B,B]
         scores = images @ texts.T
 
-        # Step 2: Exponentiate the learned inverse-temperature parameter. (provided)
+        # 第 2 步：对可学习的逆温度参数取指数。（课程提供）
         scale = np.exp(self.weights['logit_scale'])
 
         # 乘上温度系数把相似度放大成 logits，让 softmax 变得更“尖锐”。[B,B]
         logits = scores * scale
 
-        # Step 4: Process both retrieval directions (loop scaffold provided).
-        # For either direction, row i's correct candidate is column i.
+        # 第 4 步：处理两个检索方向（循环骨架由课程提供）。
+        # 两个方向中，第 i 行的正确候选都是第 i 列。
         losses = []
         for direction in (logits, logits.T):
-            # Step 5: Subtract each row's maximum for numerical stability. (provided)
+            # 第 5 步：每行减去自己的最大值，保证数值稳定。（课程提供）
             row_max = direction.max(axis=1, keepdims=True)
             shifted = direction - row_max
 
@@ -73,12 +73,12 @@ class CLIP:
         return float((losses[0] + losses[1]) / 2)
 
     def rank(self, scores):
-        """Provided: Rank candidates using Python's stable basic list sorting."""
-        # Step 1: Create candidate indices using the standard range/list functions.
+        """课程提供：用 Python 稳定的列表排序给候选排名。"""
+        # 第 1 步：用标准 range / list 生成候选下标。
         order = list(range(len(scores)))
 
-        # Step 2: Sort indices by descending score; stable ties keep original order.
+        # 第 2 步：按分数从高到低排序；稳定排序让同分项保持原顺序。
         order.sort(key=lambda index: -float(scores[index]))
 
-        # Step 3: Return integer indices; order[:5] gives Top-5.
+        # 第 3 步：返回整数下标；order[:5] 就是前五名。
         return np.array(order, dtype='int64')

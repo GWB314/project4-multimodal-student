@@ -43,9 +43,10 @@ Copy-Item "$course\openclip.npz" _work\openclip.npz
 Copy-Item "$course\openclip.npz" web\openclip.npz
 ```
 
-`demo_data\`（十张图、`cases.json`、`reference.npz`）已经在仓库里，不需要复制；根目录的
-`data.csv` 是原始 20,000 条记录，运行检查并不需要它。原学生包里的 `openclip.npz`
-也可以直接拿来用。
+`demo_data\`（十张图、`cases.json`、`reference.npz`）已经在仓库里，不需要复制。
+`data.csv` 是原始 20,000 条记录，放在 `_work\data.csv` 和
+`project4-multimodal-student\data.csv`（体积原因未提交），运行检查并不需要它。
+原学生包里的 `openclip.npz` 也可以直接拿来用。
 
 ## 怎么运行
 

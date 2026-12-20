@@ -8,20 +8,20 @@ class LayerNorm:
         self.bias = bias
 
     def __call__(self, x):
-        """Provided: Normalize each token's features; input/output [B,L,D]."""
-        # Step 1: Average the last axis and retain it for broadcasting; [B,L,1].
+        """课程提供：对每个 token 的特征做归一化；输入和输出都是 [B,L,D]。"""
+        # 第 1 步：沿最后一维求均值，并保留该维以便广播；[B,L,1]。
         mean = x.mean(axis=-1, keepdims=True)
 
-        # Step 2: Subtract the mean from each feature; [B,L,D].
+        # 第 2 步：每个特征减去均值；[B,L,D]。
         centered = x - mean
 
-        # Step 3: Average squared deviations to obtain the variance; [B,L,1].
+        # 第 3 步：对偏差平方求均值，得到方差；[B,L,1]。
         variance = (centered * centered).mean(axis=-1, keepdims=True)
 
-        # Step 4: Divide by sqrt(variance + 1e-5) to avoid division by zero.
+        # 第 4 步：除以 sqrt(方差 + 1e-5)，避免除以零。
         normalized = centered / np.sqrt(variance + 1e-5)
 
-        # Step 5: Apply the learned scale and bias by broadcasting; [B,L,D].
+        # 第 5 步：通过广播乘上可学习的缩放和偏置；[B,L,D]。
         return normalized * self.weight + self.bias
 
 
@@ -36,7 +36,7 @@ class MultiHeadAttention:
         self.head_dim = self.width // heads                  # 64
 
     def split_heads(self, x):
-        """TODO-02: Split D features into H heads; D=768,H=12 or D=512,H=8."""
+        """TODO-02：把 D 个特征拆成 H 个头；图像 D=768、H=12，文本 D=512、H=8。"""
         # 一条特征轴切成 (head, head_dim) 两段：相邻的 64 个特征属于同一个头，
         # 直接切不会串。[B,L,D] -> [B,L,H,64]
         batch, tokens, _ = x.shape
@@ -47,7 +47,7 @@ class MultiHeadAttention:
         return grouped.transpose(0, 2, 1, 3)
 
     def __call__(self, x, causal=False):
-        """TODO-03: Compute H-head attention; input/output [B,L,D]."""
+        """TODO-03：计算多头注意力；输入和输出都是 [B,L,D]。"""
         # 一次矩阵乘算出 Q、K、V 三份。权重按 [out,in] 存，所以要转置。
         # [B,L,D] -> [B,L,3D]
         qkv = x @ self.qkv_weight.T + self.qkv_bias
@@ -55,7 +55,7 @@ class MultiHeadAttention:
         # 沿最后一维三等分。[B,L,3D] -> 三个 [B,L,D]
         q, k, v = np.split(qkv, 3, axis=-1)
 
-        # Step 3: Split each array into H heads; [B,L,D] -> [B,H,L,64]. (provided)
+        # 第 3 步：把 Q、K、V 各自按头拆开；[B,L,D] -> [B,H,L,64]。（课程提供）
         q = self.split_heads(q)
         k = self.split_heads(k)
         v = self.split_heads(v)
@@ -69,11 +69,11 @@ class MultiHeadAttention:
         scale = np.sqrt(np.float32(self.head_dim))
         scores = (q @ k_transposed) / scale
 
-        # Step 6: This OpenCLIP checkpoint has no text padding-key mask. (provided)
-        # Causal attention prevents future PAD tokens from affecting the EOT token.
+        # 第 6 步：这份 OpenCLIP 权重没有文本 padding 的 key 掩码。（课程提供）
+        # 因果注意力让后面的 PAD token 不会影响 EOT token。
 
-        # Step 7: For causal text attention, hide keys after each query position. (provided)
-        # A query at position i can only see keys 0 through i.
+        # 第 7 步：因果文本注意力中，遮住每个 query 位置之后的 key。（课程提供）
+        # 位置 i 的 query 只能看见 key 0 到 i。
         if causal:
             for query in range(x.shape[1]):
                 scores[:, :, query, query + 1:] = -1e9
@@ -103,20 +103,20 @@ class MultiHeadAttention:
 
 class GELU:
     def __call__(self, x):
-        """Provided: Exact OpenCLIP GELU using basic loops and standard-library erf."""
-        # Step 1: Flatten the array to visit scalar values with a plain Python loop.
+        """课程提供：用基础循环和标准库 erf 实现精确的 OpenCLIP GELU。"""
+        # 第 1 步：把数组展平，用普通 Python 循环逐个访问标量。
         values = x.reshape(-1)
         activated = []
 
-        # Step 2: Evaluate erf(x/sqrt(2)); math.erf is a Python standard-library function.
+        # 第 2 步：计算 erf(x/sqrt(2))；math.erf 是 Python 标准库函数。
         divisor = math.sqrt(2.0)
         for value in values:
             activated.append(math.erf(float(value) / divisor))
 
-        # Step 3: Restore the original shape and float32 dtype.
+        # 第 3 步：恢复原来的形状和 float32 类型。
         erf_values = np.array(activated, dtype='float32').reshape(x.shape)
 
-        # Step 4: Apply GELU(x)=0.5*x*(1+erf(x/sqrt(2))), matching the actual weights.
+        # 第 4 步：套用 GELU(x)=0.5*x*(1+erf(x/sqrt(2)))，与权重的算法保持一致。
         return 0.5 * x * (1.0 + erf_values)
 
 
@@ -132,7 +132,7 @@ class TransformerBlock:
         self.gelu = GELU()
 
     def __call__(self, x, causal=False):
-        """TODO-04: Connect attention, MLP and residual paths; [B,L,D]."""
+        """TODO-04：把注意力、MLP 和两条残差路径连起来；[B,L,D]。"""
         # 进注意力之前先归一化。x 本身留着，后面残差要用。[B,L,D]
         normed = self.norm1(x)
 
@@ -171,7 +171,7 @@ class ImageEncoder:
         self.projection = weights['visual.proj']                           # [768,512]
 
     def patchify(self, images):
-        """TODO-01: Split [B,3,224,224] into forty-nine 32x32 patches; [B,49,3072]."""
+        """TODO-01：把 [B,3,224,224] 切成 49 个 32×32 的块；[B,49,3072]。"""
         batch, channels, height, width = images.shape
 
         # 位置表 50 个位置 = 1 个 CLS + 49 个块，所以网格是 7×7，每块 32 像素。
@@ -190,14 +190,14 @@ class ImageEncoder:
         return ordered.reshape(batch, grid * grid, channels * patch * patch)
 
     def embed(self, images):
-        """TODO-05: Build visual tokens and add learned positions; [B,50,768]."""
-        # Step 1: Turn the pixels into forty-nine patch vectors; [B,49,3072]. (provided)
+        """TODO-05：构造视觉 token 并加上可学习的位置编码；[B,50,768]。"""
+        # 第 1 步：把像素变成 49 个块向量；[B,49,3072]。（课程提供）
         patches = self.patchify(images)
 
         # 块投影没有偏置，但权重按 [out,in] 存，仍要转置。[B,49,3072] -> [B,49,768]
         projected = patches @ self.patch_weight.T
 
-        # Step 3: Repeat the CLS token for every image; [1,1,768] -> [B,1,768]. (provided)
+        # 第 3 步：为每张图复制一份 CLS token；[1,1,768] -> [B,1,768]。（课程提供）
         cls = np.tile(self.cls, (images.shape[0], 1, 1))
 
         # CLS 插到第 0 行，49 个块按原顺序跟在后面。[B,1,768] + [B,49,768] -> [B,50,768]
@@ -207,8 +207,8 @@ class ImageEncoder:
         return tokens + self.position
 
     def __call__(self, images):
-        """TODO-06: Return unit-length image vectors; [B,512]."""
-        # Step 1: Build patch/CLS embeddings; [B,50,768]. (provided)
+        """TODO-06：返回单位长度的图像向量；[B,512]。"""
+        # 第 1 步：构造 patch / CLS 的嵌入；[B,50,768]。（课程提供）
         x = self.embed(images)
 
         # 进 Transformer 之前先归一化。[B,50,768]
